@@ -48,15 +48,11 @@ class BookingSerializer(serializers.ModelSerializer):
         return data
 
     def create(self, validated_data):
-        # 1. Grab the request context to get the logged-in user
         request = self.context.get('request')
-        
-        # 2. Attach the user if authenticated
         if request and request.user.is_authenticated:
             validated_data['user'] = request.user
 
         booking = super().create(validated_data)
-
         send_mail(
             subject="Your Spotless Booking is Confirmed! ✨",
             message=f"Hi {booking.customer_name},\n\n"
