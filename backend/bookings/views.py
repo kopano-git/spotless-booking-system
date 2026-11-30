@@ -76,11 +76,11 @@ class BookingViewSet(mixins.CreateModelMixin,
     serializer_class = BookingSerializer
     permission_classes = [IsAuthenticated]
 
-    def get_queryset(self):
+        def get_queryset(self):
+        # Fetch ALL bookings for the user, let the frontend split them into Upcoming/History
         return Booking.objects.filter(
-            user=self.request.user,
-            scheduled_at__gte=timezone.now()
-        ).select_related("service").order_by("scheduled_at")
+            user=self.request.user
+        ).select_related("service").order_by("-scheduled_at") # Order by newest first
 
     def get_object(self):
         obj = super().get_object()
