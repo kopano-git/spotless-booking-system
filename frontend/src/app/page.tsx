@@ -28,7 +28,7 @@ export default async function Home() {
         <FadeIn delay={100}>
           <h1 className="font-heading text-5xl sm:text-7xl font-bold tracking-tighter mb-6 text-black">
             Premium care for <br className="hidden sm:block" />
-            <span className="italic font-light">kicks & rides.</span>
+            <span className="italic font-light">rides.</span>
           </h1>
         </FadeIn>
         <FadeIn delay={400}>
