@@ -71,16 +71,18 @@ class ServiceViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
 class BookingViewSet(mixins.CreateModelMixin,
                      mixins.ListModelMixin,
-                     mixins.UpdateModelMixin, # <-- This enables PATCH
+                     mixins.UpdateModelMixin,
                      viewsets.GenericViewSet):
     serializer_class = BookingSerializer
-    permission_classes = [IsAuthenticated]
+    
+    def get_permissions(self):
+        return [IsAuthenticated()]
 
     def get_queryset(self):
-        # Fetch ALL bookings for the user, let the frontend split them into Upcoming/History
         return Booking.objects.filter(
-            user=self.request.user
-        ).select_related("service").order_by("-scheduled_at") # Order by newest first
+            user=self.request.user,
+            scheduled_at__gte=timezone.now()
+        ).select_related("service").order_by("scheduled_at")
 
     def get_object(self):
         obj = super().get_object()
