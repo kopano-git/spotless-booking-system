@@ -93,8 +93,8 @@ export default function EditBooking() {
       // Log the real error to the console for debugging
       console.error("Backend error:", err);
       
-      // Show a friendly message to the user
-      setError("We couldn't update your booking right now. Please try again in a moment.");
+      // Show a friendly message with the WhatsApp instruction
+      setError("We couldn't update your booking right now. If you would like to schedule a new date and time, please reach out to us on WhatsApp at 078 079 3185.");
     } finally {
       setSubmitting(false);
     }
@@ -148,7 +148,11 @@ export default function EditBooking() {
             )}
           </div>
 
-          {error && <p className="text-red-600 text-sm bg-red-50 p-3 rounded-lg">{error}</p>}
+          {error && (
+            <div className="bg-red-50 p-4 rounded-lg">
+              <p className="text-red-600 text-sm">{error}</p>
+            </div>
+          )}
 
           <button disabled={submitting || !selectedTime}
             className="w-full bg-black text-white rounded-xl py-4 font-medium hover:bg-gray-800 transition-transform active:scale-[0.98] disabled:opacity-50 mt-4">
