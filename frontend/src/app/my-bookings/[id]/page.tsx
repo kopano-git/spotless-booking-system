@@ -90,8 +90,11 @@ export default function EditBooking() {
       await updateBooking(Number(params.id), { scheduled_at: scheduledDateTime });
       router.push("/my-bookings");
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "An unknown error occurred.";
-      setError("Failed to update booking. " + message);
+      // Log the real error to the console for debugging
+      console.error("Backend error:", err);
+      
+      // Show a friendly message to the user
+      setError("We couldn't update your booking right now. Please try again in a moment.");
     } finally {
       setSubmitting(false);
     }
