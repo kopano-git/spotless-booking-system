@@ -1,4 +1,6 @@
 import zoneinfo
+from django.conf import settings # <-- ADD THIS
+from twilio.rest import Client   # <-- ADD THIS
 from django.contrib.auth.models import User
 from django.core.mail import send_mail
 from django.utils import timezone
@@ -53,20 +55,52 @@ class BookingSerializer(serializers.ModelSerializer):
             validated_data['user'] = request.user
 
         booking = super().create(validated_data)
-        send_mail(
-            subject="Your Spotless Booking is Confirmed! ✨",
-            message=f"Hi {booking.customer_name},\n\n"
-                    f"Your booking for {booking.service.name} has been confirmed.\n\n"
-                    f"📅 Date & Time: {booking.scheduled_at.strftime('%A, %d %B %Y at %H:%M')}\n"
-                    f"📍 Address: {booking.address}\n\n"
-                    f"Payment is collected upon arrival before the service begins.\n\n"
-                    f"We can't wait to make your { 'kicks' if booking.service.category == 'sneaker' else 'ride' } spotless!\n\n"
-                    f"Best regards,\n"
-                    f"The Spotless Team",
-            from_email=None,  # Uses DEFAULT_FROM_EMAIL from settings
-            recipient_list=[booking.customer_email],
-            fail_silently=False,
-        )
+        
+        # 1. Send Email (only if email is provided)
+        if booking.customer_email:
+            send_mail(
+                subject="Your Spotless Booking is Confirmed! ✨",
+                message=f"Hi {booking.customer_name},\n\n"
+                        f"Your booking for {booking.service.name} has been confirmed.\n\n"
+                        f"📅 Date & Time: {booking.scheduled_at.strftime('%A, %d %B %Y at %H:%M')}\n"
+                        f"📍 Address: {booking.address}\n\n"
+                        f"Payment is collected upon arrival before the service begins.\n\n"
+                        f"We can't wait to make your { 'kicks' if booking.service.category == 'sneaker' else 'ride' } spotless!\n\n"
+                        f"Best regards,\n"
+                        f"The Spotless Team",
+                from_email=None,  
+                recipient_list=[booking.customer_email],
+                fail_silently=False,
+            )
+
+        # 2. Send SMS (only if phone and Twilio keys exist)
+        if booking.customer_phone and settings.TWILIO_ACCOUNT_SID:
+            try:
+                client = Client(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
+                
+                phone = booking.customer_phone.strip()
+                if not phone.startswith("+"):
+                    if phone.startswith("0"):
+                        phone = "+27" + phone[1:] 
+                
+                formatted_date = booking.scheduled_at.strftime('%A, %d %B at %H:%M')
+                
+                message_body = (
+                    f"Hi {booking.customer_name}, your Spotless booking for "
+                    f"{booking.service.name} is confirmed for {formatted_date}. "
+                    f"Payment is collected upon arrival. See you soon!"
+                )
+
+                client.messages.create(
+                    body=message_body,
+                    from_=settings.TWILIO_PHONE_NUMBER,
+                    to=phone
+                )
+                print(f"SMS sent successfully to {phone}")
+                
+            except Exception as e:
+                print(f"TWILIO SMS ERROR: {str(e)}")
+
         return booking
 
 
