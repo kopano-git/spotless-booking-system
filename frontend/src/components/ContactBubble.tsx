@@ -19,7 +19,7 @@ export default function ContactBubble() {
   // --- UPDATE YOUR BUSINESS DETAILS HERE ---
   const phoneNumber = "078 079 3185"; 
   const displayPhone = "078 079 3185";
-  const email = "spotlessridespt@gmail.com";
+  const email = "spotlessridescpt@gmail.com";
   const instagram = "@spotlessrides.cpt";
   // -----------------------------------------
 
