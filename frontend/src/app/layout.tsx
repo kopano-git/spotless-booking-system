@@ -14,6 +14,9 @@ const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 export const metadata: Metadata = {
   title: "SPOTLESS | Auto Care",
   description: "Premium car cleaning, and mobile detailing.",
+ icons: {
+    icon: "/favicon.png", // <-- Add this line
+  },
 };
 
 export default function RootLayout({
