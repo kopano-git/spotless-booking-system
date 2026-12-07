@@ -34,8 +34,54 @@ export default function RootLayout({
           {children}
         </main>
 
-               <footer className="bg-white border-t mt-auto py-8 text-center text-sm text-gray-500 font-light tracking-wide">
-          © {new Date().getFullYear()} SPOTLESS. Payment collected upon arrival.
+                       <footer className="bg-white border-t mt-auto pt-12 pb-8">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 mb-8">
+              
+              {/* Brand & Tagline */}
+              <div className="max-w-xs">
+                <h3 className="font-heading text-xl font-bold text-black mb-2">SPOTLESS.</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">
+                  Premium mobile detailing and sneaker care. We bring the shine to you.
+                </p>
+              </div>
+
+              {/* Operating Hours */}
+              <div>
+                <h4 className="font-heading font-semibold text-black mb-3 text-sm uppercase tracking-wider">Operating Hours</h4>
+                <ul className="space-y-1.5 text-sm text-gray-500">
+                  <li className="flex justify-between gap-8">
+                    <span>Monday - Friday</span>
+                    <span className="font-medium text-black">09:00 - 18:00</span>
+                  </li>
+                  <li className="flex justify-between gap-8">
+                    <span>Saturday</span>
+                    <span className="font-medium text-black">09:00 - 13:00</span>
+                  </li>
+                  <li className="flex justify-between gap-8">
+                    <span>Sunday</span>
+                    <span className="font-medium text-red-500 uppercase text-xs tracking-wider mt-0.5">Closed</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Quick Links */}
+              <div>
+                <h4 className="font-heading font-semibold text-black mb-3 text-sm uppercase tracking-wider">Quick Links</h4>
+                <ul className="space-y-1.5 text-sm text-gray-500">
+                  <li><a href="/" className="hover:text-black transition-colors">Services</a></li>
+                  <li><a href="/locations" className="hover:text-black transition-colors">Locations</a></li>
+                  <li><a href="/my-bookings" className="hover:text-black transition-colors">My Bookings</a></li>
+                </ul>
+              </div>
+
+            </div>
+
+            {/* Bottom Bar */}
+            <div className="border-t border-gray-100 pt-6 text-center text-xs text-gray-400 font-light tracking-wide">
+              © {new Date().getFullYear()} SPOTLESS. Payment collected upon arrival.
+            </div>
+          </div>
         </footer>
                 <ContactBubble />
 
