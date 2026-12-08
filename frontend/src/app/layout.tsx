@@ -1,9 +1,8 @@
-
 import "./globals.css";
 import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
-import Navbar from "@/components/Navbar"; // <-- The new dynamic component
-import ContactBubble from "@/components/ContactBubble"; // <-- Import it
+import Navbar from "@/components/Navbar";
+import ContactBubble from "@/components/ContactBubble";
 import "leaflet/dist/leaflet.css";
 
 // Body font
@@ -14,8 +13,8 @@ const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 export const metadata: Metadata = {
   title: "SPOTLESS | Auto Care",
   description: "Premium car cleaning, and mobile detailing.",
- icons: {
-    icon: "/favicon.png", // <-- Add this line
+  icons: {
+    icon: "/favicon.png",
   },
 };
 
@@ -34,7 +33,7 @@ export default function RootLayout({
           {children}
         </main>
 
-                       <footer className="bg-white border-t mt-auto pt-12 pb-8">
+        <footer className="bg-white border-t mt-auto pt-12 pb-8">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 mb-8">
               
@@ -83,7 +82,8 @@ export default function RootLayout({
             </div>
           </div>
         </footer>
-                <ContactBubble />
+
+        <ContactBubble />
 
       </body>
     </html>
