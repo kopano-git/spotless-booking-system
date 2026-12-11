@@ -1,105 +1,98 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-
-type Booking = {
-  id: number | string;
-  scheduled_at_display: string; // <-- NEW
-  service_detail: {
-    category: string;
-    name: string;
-  };
-};
-
-// You don't actually display the scheduled_at on the confirmation page, 
-// but if you ever do, use `booking.scheduled_at_display`.
+import { Booking, getBooking } from "@/lib/api";
+import { AuthError, loginPath } from "@/lib/auth";
+import { formatBookingDate } from "@/lib/format";
 
 export default function Confirmation() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const [booking, setBooking] = useState<Booking | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     if (!params.id) return;
-
-    const token = localStorage.getItem("access_token");
-    fetch(`/api/bookings/${params.id}/`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("Booking not found");
-        return res.json();
-      })
-      .then((data) => {
-        setBooking(data);
-        setLoading(false);
-      })
+    getBooking(params.id)
+      .then(setBooking)
       .catch((err) => {
-        console.error(err);
-        setLoading(false);
+        if (err instanceof AuthError) router.replace(loginPath());
+        else setNotFound(true);
       });
-  }, [params.id]);
+  }, [params.id, router]);
 
-  if (loading) {
-    return <div className="text-center mt-20 text-gray-500">Loading details...</div>;
+  if (notFound) {
+    return (
+      <main className="max-w-lg mx-auto p-6 mt-20">
+        <div className="card text-center">
+          <p className="text-gray-600 mb-6">Booking could not be found.</p>
+          <Link href="/my-bookings" className="btn-primary">View My Bookings</Link>
+        </div>
+      </main>
+    );
   }
 
   if (!booking) {
-    return <div className="text-center mt-20 text-red-500">Booking could not be found.</div>;
+    return (
+      <main className="max-w-lg mx-auto p-6 mt-20" aria-busy="true">
+        <div className="card space-y-5 flex flex-col items-center">
+          <div className="skeleton w-20 h-20 rounded-full" />
+          <div className="skeleton h-8 w-2/3" />
+          <div className="skeleton h-4 w-3/4" />
+          <div className="skeleton h-48 w-full" />
+        </div>
+      </main>
+    );
   }
 
-  // Determine if it's a car or sneaker based on the category string
-  const isSneaker = booking.service_detail.category === "sneaker";
-  const itemType = isSneaker ? "kicks" : "ride";
+  const itemType = booking.service_detail.category === "sneaker" ? "kicks" : "ride";
 
   return (
     <main className="max-w-lg mx-auto p-6 mt-20">
-      <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-10 border border-gray-100 text-center">
-        
-        {/* Success Icon */}
+      <div className="card text-center sm:p-10">
         <div className="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-6">
-          <svg className="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
           </svg>
         </div>
 
         <h1 className="font-heading text-3xl font-bold mb-3 text-black">Booking Confirmed</h1>
-        
-        {/* DYNAMIC MESSAGE BASED ON SERVICE TYPE */}
         <p className="text-gray-500 mb-8 font-light">
           Your slot is locked in. We can&apos;t wait to make your {itemType} spotless.
         </p>
 
-        <div className="bg-gray-50 rounded-2xl p-6 mb-8 text-left border border-gray-100">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm text-gray-500">Booking Reference</span>
-            <span className="font-mono font-bold text-black">#{booking.id}</span>
-          </div>
-          
-          <div className="flex justify-between items-center mb-4 border-b border-gray-200 pb-4">
-            <span className="text-sm text-gray-500">Service</span>
-            <span className="font-medium text-black text-right">{booking.service_detail.name}</span>
-          </div>
-          
-          <div className="pt-2">
-            <h3 className="font-medium text-black mb-2">Payment Instructions</h3>
+        <dl className="bg-gray-50 rounded-2xl p-6 mb-8 text-left border border-gray-100 space-y-3">
+          <Row label="Reference"><span className="font-mono font-bold">#{booking.id}</span></Row>
+          <Row label="Service">{booking.service_detail.name}</Row>
+          <Row label="When">{formatBookingDate(booking.scheduled_at)}</Row>
+          <Row label="Where">{booking.address}</Row>
+          <Row label="Price">R {booking.service_detail.price}</Row>
+
+          <div className="pt-3 border-t border-gray-200">
+            <h3 className="font-medium text-black mb-2">Payment</h3>
             <p className="text-sm text-gray-600 leading-relaxed">
-              Payment is required <strong className="text-black">upon arrival at your address</strong>, prior to the service starting. 
-              <br/><br/>
-              We accept Cash, Card, or EFT on the day. Our team will collect payment when we arrive and set up.
+              Payment is collected <strong className="text-black">when we arrive at your address</strong>, before
+              the service starts. We accept Cash, Card or EFT.
             </p>
           </div>
-        </div>
+        </dl>
 
-        <Link 
-          href="/my-bookings" 
-          className="block w-full bg-black text-white rounded-xl py-4 font-medium hover:bg-gray-800 transition-transform active:scale-[0.98]"
-        >
-          View My Bookings
-        </Link>
+        <Link href="/my-bookings" className="btn-primary">View My Bookings</Link>
+        <p className="text-xs text-gray-400 mt-4">
+          Need to change something? You can reschedule from My Bookings.
+        </p>
       </div>
     </main>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex justify-between items-start gap-4">
+      <dt className="text-sm text-gray-500 shrink-0">{label}</dt>
+      <dd className="font-medium text-black text-right">{children}</dd>
+    </div>
   );
 }

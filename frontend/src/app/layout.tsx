@@ -10,9 +10,20 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 // Heading font
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 
+const description = "Premium mobile car detailing across Cape Town. Book online, pay on arrival.";
+
 export const metadata: Metadata = {
-  title: "SPOTLESS | Auto Care",
-  description: "Premium car cleaning, and mobile detailing.",
+  metadataBase: new URL("https://spotless-zeta.vercel.app"),
+  title: { default: "SPOTLESS | Auto Care", template: "%s | SPOTLESS" },
+  description,
+  openGraph: {
+    title: "SPOTLESS | Auto Care",
+    description,
+    siteName: "SPOTLESS",
+    images: ["/spotless.png"],
+    locale: "en_ZA",
+    type: "website",
+  },
   icons: {
     icon: "/favicon.ico",
   },

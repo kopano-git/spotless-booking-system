@@ -1,48 +1,84 @@
 "use client";
+
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { getProfile, Profile as ProfileData } from "@/lib/api";
+import { AuthError, clearTokens, hasToken, loginPath } from "@/lib/auth";
 
 export default function Profile() {
-  const [user, setUser] = useState<{username: string, email: string} | null>(null);
+  const [user, setUser] = useState<ProfileData | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
   useEffect(() => {
-    const token = localStorage.getItem("access_token");
-    if (!token) {
-      router.push("/login");
+    if (!hasToken()) {
+      router.replace(loginPath());
       return;
     }
-
-    // Use relative path for production
-    fetch(`/api/me/`, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-      .then(res => {
-        if (!res.ok) throw new Error("Unauthorized");
-        return res.json();
-      })
-      .then(data => setUser(data))
-      .catch(() => {
-        localStorage.removeItem("access_token"); // Clean up bad token
-        router.push("/login");
+    getProfile()
+      .then(setUser)
+      .catch((err) => {
+        if (err instanceof AuthError) router.replace(loginPath());
+        else setError(err.message);
       });
   }, [router]);
 
-  if (!user) return <div className="text-center mt-20">Loading...</div>;
+  if (error) {
+    return (
+      <main className="max-w-md mx-auto p-6 mt-16">
+        <p className="alert-error">{error}</p>
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="max-w-md mx-auto p-6 mt-16" aria-busy="true">
+        <div className="card space-y-5">
+          <div className="skeleton h-8 w-1/2" />
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="skeleton h-12" />
+          ))}
+        </div>
+      </main>
+    );
+  }
+
+  const rows = [
+    ["Username", user.username],
+    ["Email", user.email || "No email provided"],
+    ["WhatsApp number", user.last_phone || "Added when you book"],
+    ["Address", user.last_address || "Added when you book"],
+  ];
 
   return (
-    <div className="max-w-md mx-auto mt-20 p-8 bg-white rounded-xl shadow-sm border">
-      <h1 className="text-2xl font-bold mb-6">My Profile</h1>
-      <div className="space-y-4">
-        <div>
-          <label className="text-sm text-gray-500">Username</label>
-          <p className="font-medium text-lg">{user.username}</p>
-        </div>
-        <div>
-          <label className="text-sm text-gray-500">Email</label>
-          <p className="font-medium text-lg">{user.email || "No email provided"}</p>
+    <main className="max-w-md mx-auto p-6 mt-16">
+      <div className="card">
+        <h1 className="font-heading text-3xl font-bold mb-8 text-black">My Profile</h1>
+        <dl className="space-y-5">
+          {rows.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-sm text-gray-500">{label}</dt>
+              <dd className="font-medium text-black">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-xs text-gray-400 mt-6">Your number and address are filled in from your latest booking.</p>
+
+        <div className="mt-8 space-y-3">
+          <Link href="/my-bookings" className="btn-primary">My Bookings</Link>
+          <button
+            onClick={() => {
+              clearTokens();
+              router.push("/");
+            }}
+            className="w-full py-3 rounded-xl text-sm font-medium border border-gray-300 hover:bg-gray-50"
+          >
+            Log out
+          </button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

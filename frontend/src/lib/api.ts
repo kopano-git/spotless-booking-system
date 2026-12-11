@@ -1,3 +1,5 @@
+import { authFetch } from "./auth";
+
 const getBaseUrl = () => {
   // 1. Browser: Use relative path (rewrites handle it)
   if (typeof window !== "undefined") return "/api";
@@ -43,65 +45,20 @@ export async function getServices(): Promise<Service[]> {
   return res.json();
 }
 
-export async function createBooking(payload: BookingPayload) {
-  const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
-  const res = await fetch(`${API_URL}/bookings/`, {
-    method: "POST",
-    headers: headers,
-    body: JSON.stringify(payload),
-  });
-  
-    if (!res.ok) {
-    // Read the response as text first
-    const text = await res.text();
-    let errorMessage = "Something went wrong";
-    
-    try {
-      // Try to parse it as JSON (for validation errors like "Address required")
-      const json = JSON.parse(text);
-      errorMessage = JSON.stringify(json);
-    } catch {
-      // If it's HTML (a 500 error), show a clean message
-      errorMessage = "Server connection failed. Please try again later.";
-      console.error("Backend HTML Error:", text); // Log the real HTML for debugging
-    }
-    throw new Error(errorMessage);
-  }
-  return res.json();
-}
-
-export async function updateBooking(id: number, payload: Partial<BookingPayload>) {
-  const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
-  const res = await fetch(`${API_URL}/bookings/${id}/`, {  // <-- Ensure the trailing slash is there
-    method: "PATCH",
-    headers: headers,
-    body: JSON.stringify(payload),
-  });
-  
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(readableError(err, "Failed to update booking."));
-  }
-  return res.json();
-}
+export type Booking = {
+  id: number;
+  customer_name: string;
+  customer_phone: string;
+  service: number;
+  service_detail: Service;
+  scheduled_at: string;
+  scheduled_at_display: string;
+  address: string;
+  notes: string;
+  status: "pending" | "confirmed" | "completed" | "cancelled";
+  payment_status: "unpaid" | "paid";
+  payment_method: string | null;
+};
 
 // Turns DRF error bodies ({"detail": ...}, ["msg"], {"field": ["msg"]}) into one readable line.
 function readableError(err: unknown, fallback: string): string {
@@ -114,27 +71,45 @@ function readableError(err: unknown, fallback: string): string {
   return first(err) || fallback;
 }
 
-export async function cancelBooking(id: number) {
-  const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
-  const res = await fetch(`${API_URL}/bookings/${id}/cancel/`, {
-    method: "POST",
-    headers: headers,
-  });
-  
+async function parse<T>(res: Response, fallback: string): Promise<T> {
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    // Handle Django validation errors
-    const errorMessage = Object.values(err)[0] || "Failed to cancel booking";
-    throw new Error(String(errorMessage));
+    const text = await res.text();
+    let err: unknown = null;
+    try {
+      err = JSON.parse(text);
+    } catch {
+      console.error("Backend error response:", text); // HTML 500 page
+    }
+    throw new Error(readableError(err, fallback));
   }
   return res.json();
+}
+
+export async function getBookings(): Promise<Booking[]> {
+  return parse(await authFetch(`${API_URL}/bookings/`), "Could not load your bookings.");
+}
+
+export async function getBooking(id: number | string): Promise<Booking> {
+  return parse(await authFetch(`${API_URL}/bookings/${id}/`), "Booking could not be found.");
+}
+
+export async function createBooking(payload: BookingPayload): Promise<Booking> {
+  const res = await authFetch(`${API_URL}/bookings/`, { method: "POST", body: JSON.stringify(payload) });
+  return parse(res, "Something went wrong. Please try again.");
+}
+
+export async function updateBooking(id: number, payload: Partial<BookingPayload>): Promise<Booking> {
+  const res = await authFetch(`${API_URL}/bookings/${id}/`, { method: "PATCH", body: JSON.stringify(payload) });
+  return parse(res, "Failed to update booking.");
+}
+
+export async function cancelBooking(id: number) {
+  const res = await authFetch(`${API_URL}/bookings/${id}/cancel/`, { method: "POST" });
+  return parse(res, "Failed to cancel booking.");
+}
+
+export type Profile = { username: string; email: string; last_phone: string; last_address: string };
+
+export async function getProfile(): Promise<Profile> {
+  return parse(await authFetch(`${API_URL}/me/`), "Could not load your profile.");
 }

@@ -17,7 +17,7 @@ export default function ContactBubble() {
   }, [isOpen]);
 
   // --- UPDATE YOUR BUSINESS DETAILS HERE ---
-  const phoneNumber = "078 079 3185"; 
+  const phoneNumber = "27780793185"; // international format, digits only, for wa.me
   const displayPhone = "078 079 3185";
   const email = "spotlessridescpt@gmail.com";
   const instagram = "@spotlessrides.cpt";

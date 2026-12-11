@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react"; // <-- Import icons
+import { Menu, X } from "lucide-react";
+import { clearTokens, hasToken } from "@/lib/auth";
 
 export default function Navbar() {
   const router = useRouter();
@@ -12,19 +13,32 @@ export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem("access_token");
-    setIsLoggedIn(!!token);
-    
+    setIsLoggedIn(hasToken());
     // Close mobile menu when route changes
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
+  // Update right away on login/logout, including from other tabs.
+  useEffect(() => {
+    const sync = () => setIsLoggedIn(hasToken());
+    window.addEventListener("auth-change", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("auth-change", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
   const handleLogout = () => {
-    localStorage.removeItem("access_token");
+    clearTokens();
     setIsLoggedIn(false);
     setIsMobileMenuOpen(false);
     router.push("/");
   };
+
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const desktopLink = (href: string) =>
+    `px-2 py-2 text-sm font-medium transition-colors ${isActive(href) ? "text-black" : "text-gray-600 hover:text-black"}`;
 
   return (
     <>
@@ -34,28 +48,27 @@ export default function Navbar() {
             
             {/* LOGO */}
             <div className="flex-shrink-0 flex items-center z-50">
-              <Link href="/">
+              <Link href="/" aria-label="Spotless home">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/spotless.png" alt="Spotless" className="h-10 w-auto object-contain" />
-
-
               </Link>
             </div>
 
             {/* DESKTOP LINKS (Hidden on Mobile) */}
             <div className="hidden md:flex space-x-2 sm:space-x-6 items-center">
-              <Link href="/" className="text-gray-600 hover:text-black px-2 py-2 text-sm font-medium transition-colors">
+              <Link href="/" className={desktopLink("/")}>
                 Services
               </Link>
-              <Link href="/locations" className="text-gray-600 hover:text-black px-2 py-2 text-sm font-medium transition-colors">
+              <Link href="/locations" className={desktopLink("/locations")}>
                 Locations
               </Link>
               
               {isLoggedIn && (
                 <>
-                  <Link href="/my-bookings" className="text-gray-600 hover:text-black px-2 py-2 text-sm font-medium transition-colors">
+                  <Link href="/my-bookings" className={desktopLink("/my-bookings")}>
                     My Bookings
                   </Link>
-                  <Link href="/profile" className="text-gray-600 hover:text-black px-2 py-2 text-sm font-medium transition-colors">
+                  <Link href="/profile" className={desktopLink("/profile")}>
                     Profile
                   </Link>
                 </>
@@ -84,6 +97,7 @@ export default function Navbar() {
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 className="text-gray-600 hover:text-black focus:outline-none p-2"
                 aria-label="Toggle menu"
+                aria-expanded={isMobileMenuOpen}
               >
                 {isMobileMenuOpen ? <X size={28} /> : <Menu size={28} />}
               </button>
