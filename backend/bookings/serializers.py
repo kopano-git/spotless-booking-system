@@ -45,7 +45,9 @@ class BookingSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         data['location_type'] = 'mobile'
-        if not data.get("address"):
+        # On a partial update (e.g. only changing the time) fall back to the saved address.
+        address = data.get("address", getattr(self.instance, "address", None))
+        if not address:
             raise serializers.ValidationError({"address": "Address is required for mobile service."})
         return data
 

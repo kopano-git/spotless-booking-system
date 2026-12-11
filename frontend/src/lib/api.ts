@@ -98,9 +98,20 @@ export async function updateBooking(id: number, payload: Partial<BookingPayload>
   
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(JSON.stringify(err));
+    throw new Error(readableError(err, "Failed to update booking."));
   }
   return res.json();
+}
+
+// Turns DRF error bodies ({"detail": ...}, ["msg"], {"field": ["msg"]}) into one readable line.
+function readableError(err: unknown, fallback: string): string {
+  const first = (v: unknown): string | undefined => {
+    if (typeof v === "string") return v;
+    if (Array.isArray(v)) return first(v[0]);
+    if (v && typeof v === "object") return first(Object.values(v)[0]);
+    return undefined;
+  };
+  return first(err) || fallback;
 }
 
 export async function cancelBooking(id: number) {

@@ -7,7 +7,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from .models import Service, Booking
 from .serializers import ServiceSerializer, BookingSerializer, RegisterSerializer
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework import status, generics
+from rest_framework import status
 from rest_framework.response import Response
 from datetime import datetime
 
@@ -71,6 +71,7 @@ class ServiceViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
 class BookingViewSet(mixins.CreateModelMixin,
                      mixins.ListModelMixin,
+                     mixins.RetrieveModelMixin,
                      mixins.UpdateModelMixin, # <-- This enables PATCH
                      viewsets.GenericViewSet):
     serializer_class = BookingSerializer
@@ -83,10 +84,13 @@ class BookingViewSet(mixins.CreateModelMixin,
         ).select_related("service").order_by("-scheduled_at") # Order by newest first
 
     def get_object(self):
+        # get_queryset() is already limited to the user's own bookings,
+        # so other users' bookings return 404.
         obj = super().get_object()
         if obj.user != self.request.user:
             raise PermissionDenied("You can only manage your own bookings.")
-        if obj.status in ['completed', 'cancelled']:
+        # Viewing is always allowed; only changes are blocked for finished bookings.
+        if self.action != "retrieve" and obj.status in ['completed', 'cancelled']:
             raise ValidationError("You cannot modify a booking that is already completed or cancelled.")
         return obj
 
@@ -122,8 +126,3 @@ def get_user_profile(request):
         "last_phone": last_booking.customer_phone if last_booking else "",
         "last_address": last_booking.address if last_booking else ""
     })
-
-class BookingDetailView(generics.RetrieveAPIView):
-    queryset = Booking.objects.all()
-    serializer_class = BookingSerializer
-    permission_classes = [AllowAny]

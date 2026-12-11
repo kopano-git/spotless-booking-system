@@ -40,7 +40,15 @@ export default function EditBooking() {
     fetch(`/api/bookings/${params.id}/`, {
       headers: { Authorization: `Bearer ${token}` }
     })
-      .then(res => res.json())
+      .then(res => {
+        if (res.status === 401) {
+          localStorage.removeItem("access_token");
+          router.push("/login");
+          throw new Error("Unauthorized");
+        }
+        if (!res.ok) throw new Error(`Failed to load booking: ${res.status}`);
+        return res.json();
+      })
       .then(data => {
         setBooking(data);
 
@@ -90,11 +98,9 @@ export default function EditBooking() {
       await updateBooking(Number(params.id), { scheduled_at: scheduledDateTime });
       router.push("/my-bookings");
     } catch (err: unknown) {
-      // Log the real error to the console for debugging
       console.error("Backend error:", err);
-      
-      // Show a friendly message with the WhatsApp instruction
-      setError("We couldn't update your booking right now. If you would like to schedule a new date and time, please reach out to us on WhatsApp at 078 079 3185.");
+      const reason = err instanceof Error && err.message ? `${err.message} ` : "";
+      setError(`We couldn't update your booking. ${reason}If you need help, reach out to us on WhatsApp at 078 079 3185.`);
     } finally {
       setSubmitting(false);
     }

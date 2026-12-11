@@ -24,7 +24,10 @@ export default function Confirmation() {
   useEffect(() => {
     if (!params.id) return;
 
-    fetch(`/api/bookings/${params.id}/`)
+    const token = localStorage.getItem("access_token");
+    fetch(`/api/bookings/${params.id}/`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
       .then((res) => {
         if (!res.ok) throw new Error("Booking not found");
         return res.json();
