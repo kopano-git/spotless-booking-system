@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   title: "SPOTLESS | Auto Care",
   description: "Premium car cleaning, and mobile detailing.",
   icons: {
-    icon: "/favicon.png",
+    icon: "/favicon.ico",
   },
 };
 
@@ -41,7 +41,7 @@ export default function RootLayout({
               <div className="max-w-xs">
                 <h3 className="font-heading text-xl font-bold text-black mb-2">SPOTLESS.</h3>
                 <p className="text-sm text-gray-500 leading-relaxed">
-                  Premium mobile detailing and sneaker care. We bring the shine to you.
+                  Premium mobile detailing. We bring the transformation to you.
                 </p>
               </div>
 
