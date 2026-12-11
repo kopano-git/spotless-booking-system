@@ -279,6 +279,8 @@ REST_FRAMEWORK = {
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(days=1),
+    # The frontend renews the access token with this, so users stay logged in for 30 days.
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
 }
 
 EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"

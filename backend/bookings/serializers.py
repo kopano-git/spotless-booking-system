@@ -7,6 +7,7 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 
+from .availability import is_slot_available
 from .models import Service, Booking
 
 
@@ -49,6 +50,17 @@ class BookingSerializer(serializers.ModelSerializer):
         address = data.get("address", getattr(self.instance, "address", None))
         if not address:
             raise serializers.ValidationError({"address": "Address is required for mobile service."})
+
+        # Re-check the slot on the server: opening hours, not in the past, not already taken.
+        scheduled_at = data.get("scheduled_at")
+        if scheduled_at:
+            service = data.get("service") or getattr(self.instance, "service", None)
+            duration = service.duration_minutes if service else 60
+            exclude_id = self.instance.id if self.instance else None
+            if not is_slot_available(scheduled_at, duration, exclude_id):
+                raise serializers.ValidationError({
+                    "scheduled_at": "That time is no longer available. Please pick another slot."
+                })
         return data
 
     def create(self, validated_data):
@@ -57,6 +69,7 @@ class BookingSerializer(serializers.ModelSerializer):
             validated_data['user'] = request.user
 
         booking = super().create(validated_data)
+        local_time = timezone.localtime(booking.scheduled_at)  # stored in UTC; show SAST
         
         # 1. Send Email (only if email is provided)
         if booking.customer_email:
@@ -64,7 +77,7 @@ class BookingSerializer(serializers.ModelSerializer):
                 subject="Your Spotless Booking is Confirmed! ✨",
                 message=f"Hi {booking.customer_name},\n\n"
                         f"Your booking for {booking.service.name} has been confirmed.\n\n"
-                        f"📅 Date & Time: {booking.scheduled_at.strftime('%A, %d %B %Y at %H:%M')}\n"
+                        f"📅 Date & Time: {local_time.strftime('%A, %d %B %Y at %H:%M')}\n"
                         f"📍 Address: {booking.address}\n\n"
                         f"Payment is collected upon arrival before the service begins.\n\n"
                         f"We can't wait to make your { 'kicks' if booking.service.category == 'sneaker' else 'ride' } spotless!\n\n"
@@ -85,7 +98,7 @@ class BookingSerializer(serializers.ModelSerializer):
                     if phone.startswith("0"):
                         phone = "+27" + phone[1:] 
                 
-                formatted_date = booking.scheduled_at.strftime('%A, %d %B at %H:%M')
+                formatted_date = local_time.strftime('%A, %d %B at %H:%M')
                 
                 message_body = (
                     f"Hi {booking.customer_name}, your Spotless booking for "
