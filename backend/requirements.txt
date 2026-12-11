@@ -16,3 +16,4 @@ djangorestframework-simplejwt
 gunicorn
 whitenoise
 django-anymail[resend]
+twilio
