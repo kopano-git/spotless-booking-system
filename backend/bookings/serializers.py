@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 
-from .availability import is_slot_available
+from .availability import is_slot_available, within_change_cutoff
 from .models import Service, Booking
 
 
@@ -53,6 +53,15 @@ class BookingSerializer(serializers.ModelSerializer):
 
         # Re-check the slot on the server: opening hours, not in the past, not already taken.
         scheduled_at = data.get("scheduled_at")
+        if (
+            self.instance
+            and scheduled_at
+            and scheduled_at != self.instance.scheduled_at
+            and within_change_cutoff(self.instance.scheduled_at)
+        ):
+            raise serializers.ValidationError({
+                "scheduled_at": "You cannot reschedule a booking within 24 hours of the appointment."
+            })
         if scheduled_at:
             service = data.get("service") or getattr(self.instance, "service", None)
             duration = service.duration_minutes if service else 60

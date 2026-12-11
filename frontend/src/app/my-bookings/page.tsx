@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Booking, cancelBooking, getBookings } from "@/lib/api";
 import { AuthError, hasToken, loginPath } from "@/lib/auth";
-import { formatBookingDate } from "@/lib/format";
+import { canChangeBooking, formatBookingDate } from "@/lib/format";
 
 const STATUS_STYLES: Record<Booking["status"], string> = {
   pending: "bg-yellow-100 text-yellow-700",
@@ -113,6 +113,11 @@ export default function MyBookings() {
                 </div>
               </div>
 
+              {!canChangeBooking(b.scheduled_at) ? (
+                <p className="text-xs text-gray-500 sm:text-right sm:max-w-[12rem] border-t sm:border-t-0 pt-4 sm:pt-0">
+                  Less than 24 hours to go. To make changes, WhatsApp us on 078 079 3185.
+                </p>
+              ) : (
               <div className="flex flex-wrap items-center gap-3 border-t sm:border-t-0 pt-4 sm:pt-0">
                 <Link
                   href={`/my-bookings/${b.id}`}
@@ -128,11 +133,12 @@ export default function MyBookings() {
                   {cancellingId === b.id ? "Cancelling..." : "Cancel"}
                 </button>
               </div>
+              )}
             </div>
           ))}
         </div>
         {upcoming.length > 0 && (
-          <p className="text-xs text-gray-400 mt-4">Bookings can be cancelled up to 24 hours before the appointment.</p>
+          <p className="text-xs text-gray-400 mt-4">Bookings can be rescheduled or cancelled up to 24 hours before the appointment.</p>
         )}
       </section>
 

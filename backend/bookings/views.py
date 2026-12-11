@@ -1,9 +1,8 @@
 from rest_framework.decorators import action
 from rest_framework import viewsets, mixins
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from .availability import OPENING_HOURS, available_slots
+from .availability import OPENING_HOURS, available_slots, within_change_cutoff
 from .models import Service, Booking
 from .serializers import ServiceSerializer, BookingSerializer, RegisterSerializer
 from rest_framework.decorators import api_view, permission_classes
@@ -70,8 +69,7 @@ class BookingViewSet(mixins.CreateModelMixin,
     @action(detail=True, methods=['post'])
     def cancel(self, request, pk=None):
         booking = self.get_object()
-        time_until_booking = booking.scheduled_at - timezone.now()
-        if time_until_booking.total_seconds() < 86400:
+        if within_change_cutoff(booking.scheduled_at):
             raise ValidationError("You cannot cancel a booking within 24 hours of the appointment.")
         if booking.status == 'cancelled':
             raise ValidationError("This booking is already cancelled.")

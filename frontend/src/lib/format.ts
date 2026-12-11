@@ -40,3 +40,10 @@ export function splitSA(iso: string) {
 export function toSAIso(date: string, slot: string) {
   return `${date}T${slot}:00+02:00`;
 }
+
+/** Bookings can't be cancelled or rescheduled within this many hours of the appointment (matches the backend). */
+export const CHANGE_CUTOFF_HOURS = 24;
+
+export function canChangeBooking(iso: string) {
+  return new Date(iso).getTime() - Date.now() >= CHANGE_CUTOFF_HOURS * 60 * 60 * 1000;
+}

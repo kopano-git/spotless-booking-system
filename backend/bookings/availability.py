@@ -1,6 +1,6 @@
 """Opening hours and slot availability, shared by the availability API and booking validation."""
 import zoneinfo
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from django.utils import timezone
 
@@ -19,6 +19,13 @@ OPENING_HOURS = {
     5: (9, 13),
     6: None,
 }
+
+# Customers can't cancel or reschedule a booking this close to the appointment.
+CHANGE_CUTOFF = timedelta(hours=24)
+
+
+def within_change_cutoff(scheduled_at: datetime) -> bool:
+    return scheduled_at - timezone.now() < CHANGE_CUTOFF
 
 
 def hours_needed(duration_minutes: int) -> int:

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Booking, getBooking, updateBooking } from "@/lib/api";
 import { AuthError, hasToken, loginPath } from "@/lib/auth";
-import { formatBookingDate, splitSA, toSAIso } from "@/lib/format";
+import { canChangeBooking, formatBookingDate, splitSA, toSAIso } from "@/lib/format";
 import SlotPicker from "@/components/SlotPicker";
 
 export default function EditBooking() {
@@ -95,6 +95,11 @@ export default function EditBooking() {
         {!editable ? (
           <p className="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg">
             This booking is {booking.status} and can no longer be changed.
+          </p>
+        ) : !canChangeBooking(booking.scheduled_at) ? (
+          <p className="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg">
+            Bookings can&apos;t be rescheduled within 24 hours of the appointment. If you need to make a change,
+            WhatsApp us on 078 079 3185.
           </p>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-6">
