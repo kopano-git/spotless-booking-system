@@ -51,11 +51,11 @@ export default function RootLayout({
                 <ul className="space-y-1.5 text-sm text-gray-500">
                   <li className="flex justify-between gap-8">
                     <span>Monday - Friday</span>
-                    <span className="font-medium text-black">09:00 - 18:00</span>
+                    <span className="font-medium text-black">9am - 6pm</span>
                   </li>
                   <li className="flex justify-between gap-8">
                     <span>Saturday</span>
-                    <span className="font-medium text-black">09:00 - 13:00</span>
+                    <span className="font-medium text-black">9am - 1pm</span>
                   </li>
                   <li className="flex justify-between gap-8">
                     <span>Sunday</span>
