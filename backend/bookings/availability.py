@@ -27,6 +27,9 @@ CHANGE_CUTOFF = timedelta(hours=24)
 def within_change_cutoff(scheduled_at: datetime) -> bool:
     return scheduled_at - timezone.now() < CHANGE_CUTOFF
 
+# Travel/turnaround time kept free after every job before the next one can start.
+BUFFER_MINUTES = 30
+
 
 def hours_needed(duration_minutes: int) -> int:
     return max(1, (duration_minutes + 59) // 60)
@@ -36,7 +39,8 @@ def available_slots(target_date: date, duration_minutes: int, exclude_booking_id
     """Start times ("HH:00") on target_date where a service of this length fits.
 
     A slot must be within opening hours, finish by closing time, start in the future,
-    and not overlap a pending or confirmed booking.
+    and keep BUFFER_MINUTES clear between it and any pending or confirmed booking.
+    The buffer isn't needed after the last job of the day, so it doesn't count against closing time.
     """
     hours = OPENING_HOURS[target_date.weekday()]
     if hours is None:
@@ -57,14 +61,16 @@ def available_slots(target_date: date, duration_minutes: int, exclude_booking_id
     blocked = set()
     for booking in existing:
         start = booking.scheduled_at.astimezone(TZ).hour
-        blocked.update(range(start, start + hours_needed(booking.service.duration_minutes)))
+        # The job plus its buffer, so the next job starts after travel time.
+        blocked.update(range(start, start + hours_needed(booking.service.duration_minutes + BUFFER_MINUTES)))
 
-    needed = hours_needed(duration_minutes)
+    work_hours = hours_needed(duration_minutes)  # must end by closing time
+    occupied_hours = hours_needed(duration_minutes + BUFFER_MINUTES)  # must leave travel time before the next job
     slots = []
-    for hour in range(open_hour, close_hour - needed + 1):
+    for hour in range(open_hour, close_hour - work_hours + 1):
         if target_date == now.date() and hour <= now.hour:
             continue
-        if any(h in blocked for h in range(hour, hour + needed)):
+        if any(h in blocked for h in range(hour, hour + occupied_hours)):
             continue
         slots.append(f"{hour:02d}:00")
     return slots
