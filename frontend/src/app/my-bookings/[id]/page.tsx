@@ -105,6 +105,7 @@ export default function EditBooking() {
           <form onSubmit={handleSubmit} className="space-y-6">
             <SlotPicker
               serviceId={booking.service}
+              durationMinutes={booking.service_detail.duration_minutes}
               bookingId={booking.id}
               date={date}
               onDateChange={setDate}

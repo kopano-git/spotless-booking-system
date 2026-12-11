@@ -47,3 +47,20 @@ export const CHANGE_CUTOFF_HOURS = 24;
 export function canChangeBooking(iso: string) {
   return new Date(iso).getTime() - Date.now() >= CHANGE_CUTOFF_HOURS * 60 * 60 * 1000;
 }
+
+/** 105 -> "1h 45min", 60 -> "1h", 45 -> "45 min" */
+export function formatDuration(minutes: number) {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest > 0 ? `${hours}h ${rest}min` : `${hours}h`;
+}
+
+/** When a job starting at slot ("HH:00") finishes: ("09:00", 150) -> "11:30am" */
+export function formatEndTime(slot: string, durationMinutes: number) {
+  const total = Number(slot.slice(0, 2)) * 60 + durationMinutes;
+  const hour = Math.floor(total / 60);
+  const minutes = total % 60;
+  const suffix = hour < 12 ? "am" : "pm";
+  return `${hour % 12 || 12}${minutes ? `:${String(minutes).padStart(2, "0")}` : ""}${suffix}`;
+}

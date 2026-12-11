@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { createBooking, getProfile } from "@/lib/api";
+import { createBooking, getProfile, getServices, Service } from "@/lib/api";
 import { AuthError, hasToken, loginPath } from "@/lib/auth";
-import { todayInSA, toSAIso } from "@/lib/format";
+import { formatDuration, todayInSA, toSAIso } from "@/lib/format";
 import SlotPicker from "@/components/SlotPicker";
 
 export default function BookingForm() {
@@ -12,6 +12,7 @@ export default function BookingForm() {
   const router = useRouter();
 
   const [ready, setReady] = useState(false);
+  const [service, setService] = useState<Service | null>(null);
   const [form, setForm] = useState({ customer_name: "", customer_phone: "", address: "", notes: "" });
   const [date, setDate] = useState(todayInSA());
   const [time, setTime] = useState("");
@@ -39,6 +40,13 @@ export default function BookingForm() {
         else setReady(true); // pre-fill is optional
       });
   }, [router]);
+
+  // Service details for the header and slot end times.
+  useEffect(() => {
+    getServices()
+      .then((all) => setService(all.find((s) => String(s.id) === params.serviceId) ?? null))
+      .catch(() => setService(null));
+  }, [params.serviceId]);
 
   function update(key: keyof typeof form, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -69,7 +77,15 @@ export default function BookingForm() {
   return (
     <main className="max-w-lg mx-auto p-6 mt-10">
       <div className="card">
-        <h1 className="font-heading text-3xl font-bold mb-2 text-black">Mobile Detailing</h1>
+        <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">
+          {service?.category_display ?? "Mobile Detailing"}
+        </p>
+        <h1 className="font-heading text-3xl font-bold mb-2 text-black">{service?.name ?? "Book a Service"}</h1>
+        {service && (
+          <p className="text-sm text-black mb-1">
+            R {service.price} · about {formatDuration(service.duration_minutes)}
+          </p>
+        )}
         <p className="text-gray-500 mb-8 text-sm">We come to you. Please provide your address below.</p>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -92,7 +108,7 @@ export default function BookingForm() {
               value={form.address} onChange={(e) => update("address", e.target.value)} className="field" />
           </div>
 
-          <SlotPicker serviceId={params.serviceId} date={date} onDateChange={setDate} time={time} onTimeChange={setTime} />
+          <SlotPicker serviceId={params.serviceId} durationMinutes={service?.duration_minutes} date={date} onDateChange={setDate} time={time} onTimeChange={setTime} />
 
           <div>
             <label htmlFor="notes" className="field-label">

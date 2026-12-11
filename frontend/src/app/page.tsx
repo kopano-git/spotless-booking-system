@@ -2,15 +2,9 @@ import Link from "next/link";
 import { getServices, Service } from "@/lib/api";
 import FadeIn from "@/components/FadeIn";
 import Typewriter from "@/components/Typewriter";
+import { formatDuration } from "@/lib/format";
 
 export const dynamic = 'force-dynamic';
-
-function formatDuration(minutes: number) {
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}min` : `${hours}h`;
-}
 
 export default async function Home() {
   const services = await getServices();
