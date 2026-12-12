@@ -16,11 +16,21 @@ export function formatBookingDate(iso: string) {
   return `${date} · ${time}`;
 }
 
-/** "09:00" -> "9am", "13:00" -> "1pm" */
-export function formatSlot(slot: string) {
-  const hour = Number(slot.slice(0, 2));
+/** Minutes since midnight -> "9am", "9:30am", "1pm" */
+function formatClock(total: number) {
+  const hour = Math.floor(total / 60);
+  const minutes = total % 60;
   const suffix = hour < 12 ? "am" : "pm";
-  return `${hour % 12 || 12}${suffix}`;
+  return `${hour % 12 || 12}${minutes ? `:${String(minutes).padStart(2, "0")}` : ""}${suffix}`;
+}
+
+function slotMinutes(slot: string) {
+  return Number(slot.slice(0, 2)) * 60 + Number(slot.slice(3, 5));
+}
+
+/** "09:00" -> "9am", "09:30" -> "9:30am", "13:00" -> "1pm" */
+export function formatSlot(slot: string) {
+  return formatClock(slotMinutes(slot));
 }
 
 /** Today's date in South Africa as YYYY-MM-DD, for date inputs. */
@@ -28,15 +38,15 @@ export function todayInSA() {
   return new Date().toLocaleDateString("en-CA", { timeZone: TZ });
 }
 
-/** Date (YYYY-MM-DD) and hour (HH:00) of an ISO timestamp, in South African time. */
+/** Date (YYYY-MM-DD) and time (HH:MM) of an ISO timestamp, in South African time. */
 export function splitSA(iso: string) {
   const d = new Date(iso);
   const date = d.toLocaleDateString("en-CA", { timeZone: TZ });
-  const hour = d.toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", hour12: false }).slice(0, 2);
-  return { date, time: `${hour}:00` };
+  const time = d.toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false });
+  return { date, time };
 }
 
-/** ISO timestamp for a South African date + "HH:00" slot (SA has no daylight saving: always +02:00). */
+/** ISO timestamp for a South African date + "HH:MM" slot (SA has no daylight saving: always +02:00). */
 export function toSAIso(date: string, slot: string) {
   return `${date}T${slot}:00+02:00`;
 }
@@ -56,11 +66,7 @@ export function formatDuration(minutes: number) {
   return rest > 0 ? `${hours}h ${rest}min` : `${hours}h`;
 }
 
-/** When a job starting at slot ("HH:00") finishes: ("09:00", 150) -> "11:30am" */
+/** When a job starting at slot ("HH:MM") finishes: ("09:00", 150) -> "11:30am" */
 export function formatEndTime(slot: string, durationMinutes: number) {
-  const total = Number(slot.slice(0, 2)) * 60 + durationMinutes;
-  const hour = Math.floor(total / 60);
-  const minutes = total % 60;
-  const suffix = hour < 12 ? "am" : "pm";
-  return `${hour % 12 || 12}${minutes ? `:${String(minutes).padStart(2, "0")}` : ""}${suffix}`;
+  return formatClock(slotMinutes(slot) + durationMinutes);
 }

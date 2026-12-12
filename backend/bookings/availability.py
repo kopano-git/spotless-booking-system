@@ -31,12 +31,18 @@ def within_change_cutoff(scheduled_at: datetime) -> bool:
 BUFFER_MINUTES = 30
 
 
-def hours_needed(duration_minutes: int) -> int:
-    return max(1, (duration_minutes + 59) // 60)
+# Start times are offered every SLOT_MINUTES from opening time.
+SLOT_MINUTES = 30
+
+
+def _minutes(dt: datetime) -> int:
+    """Minutes since midnight, South African time."""
+    local = dt.astimezone(TZ)
+    return local.hour * 60 + local.minute
 
 
 def available_slots(target_date: date, duration_minutes: int, exclude_booking_id=None) -> list:
-    """Start times ("HH:00") on target_date where a service of this length fits.
+    """Start times ("HH:MM", every SLOT_MINUTES) on target_date where a service of this length fits.
 
     A slot must be within opening hours, finish by closing time, start in the future,
     and keep BUFFER_MINUTES clear between it and any pending or confirmed booking.
@@ -45,11 +51,12 @@ def available_slots(target_date: date, duration_minutes: int, exclude_booking_id
     hours = OPENING_HOURS[target_date.weekday()]
     if hours is None:
         return []
-    open_hour, close_hour = hours
+    open_min, close_min = hours[0] * 60, hours[1] * 60
 
     now = timezone.now().astimezone(TZ)
     if target_date < now.date():
         return []
+    earliest = _minutes(now) + 1 if target_date == now.date() else 0  # only future start times
 
     existing = Booking.objects.filter(
         scheduled_at__date=target_date,
@@ -58,27 +65,26 @@ def available_slots(target_date: date, duration_minutes: int, exclude_booking_id
     if exclude_booking_id:
         existing = existing.exclude(id=exclude_booking_id)
 
-    blocked = set()
+    # Each booking occupies its job plus the buffer after it, so the next job starts after travel time.
+    busy = []
     for booking in existing:
-        start = booking.scheduled_at.astimezone(TZ).hour
-        # The job plus its buffer, so the next job starts after travel time.
-        blocked.update(range(start, start + hours_needed(booking.service.duration_minutes + BUFFER_MINUTES)))
+        start = _minutes(booking.scheduled_at)
+        busy.append((start, start + booking.service.duration_minutes + BUFFER_MINUTES))
 
-    work_hours = hours_needed(duration_minutes)  # must end by closing time
-    occupied_hours = hours_needed(duration_minutes + BUFFER_MINUTES)  # must leave travel time before the next job
     slots = []
-    for hour in range(open_hour, close_hour - work_hours + 1):
-        if target_date == now.date() and hour <= now.hour:
+    for start in range(open_min, close_min - duration_minutes + 1, SLOT_MINUTES):
+        if start < earliest:
             continue
-        if any(h in blocked for h in range(hour, hour + occupied_hours)):
+        end = start + duration_minutes + BUFFER_MINUTES  # this job plus travel time before the next one
+        if any(start < busy_end and busy_start < end for busy_start, busy_end in busy):
             continue
-        slots.append(f"{hour:02d}:00")
+        slots.append(f"{start // 60:02d}:{start % 60:02d}")
     return slots
 
 
 def is_slot_available(scheduled_at: datetime, duration_minutes: int, exclude_booking_id=None) -> bool:
     local = scheduled_at.astimezone(TZ)
-    if local.minute or local.second:
+    if local.second or local.microsecond:
         return False
-    slot = f"{local.hour:02d}:00"
+    slot = f"{local.hour:02d}:{local.minute:02d}"
     return slot in available_slots(local.date(), duration_minutes, exclude_booking_id)
