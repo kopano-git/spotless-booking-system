@@ -6,11 +6,26 @@ import { formatDuration } from "@/lib/format";
 
 export const dynamic = 'force-dynamic';
 
+// Order of the service sections on the home page; unknown categories go last.
+const CATEGORY_ORDER = ["mobile_detailing", "car_exterior", "car_interior", "sneaker"];
+const categoryRank = (category: string) => {
+  const i = CATEGORY_ORDER.indexOf(category);
+  return i === -1 ? CATEGORY_ORDER.length : i;
+};
+
 export default async function Home() {
   const services = await getServices();
   
-  // Group services by category
-  const grouped = services.reduce<Record<string, Service[]>>((acc, s) => {
+  // Main service first; within each section, cheapest (smallest car) first.
+  const sorted = [...services].sort(
+    (a, b) =>
+      categoryRank(a.category) - categoryRank(b.category) ||
+      Number(a.price) - Number(b.price) ||
+      a.duration_minutes - b.duration_minutes
+  );
+
+  // Group services by category (insertion order follows the sort above)
+  const grouped = sorted.reduce<Record<string, Service[]>>((acc, s) => {
     (acc[s.category_display] ||= []).push(s);
     return acc;
   }, {});
