@@ -20,22 +20,41 @@ export default async function Home() {
       {/* Hero Section */}
       <div className="text-center mb-20 mt-16">
         <FadeIn delay={100}>
+          <p className="inline-flex items-center gap-2 bg-white border border-gray-200 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-gray-600 mb-6">
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Mobile car detailing · Cape Town
+          </p>
           <h1 className="font-heading text-5xl sm:text-7xl font-bold tracking-tighter mb-6 text-black">
-            Premium detailing for <br className="hidden sm:block" />
-            <span className="italic font-light">cars.</span>
+            Mobile car detailing. <br className="hidden sm:block" />
+            <span className="italic font-light">We come to you.</span>
           </h1>
         </FadeIn>
         <FadeIn delay={400}>
           <p className="text-lg text-gray-500 max-w-xl mx-auto font-light min-h-[3rem]">
-            <Typewriter text="Premium car cleaning, and mobile detailing. 
-            Book online. Pay in person upon arrival." speed={30} />
+            <Typewriter
+              text="At your home, office or wherever your car is parked. Book online. Pay when we arrive."
+              speed={30}
+            />
           </p>
+        </FadeIn>
+        <FadeIn delay={600}>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-8">
+            <a href="#services" className="bg-black text-white px-8 py-3.5 rounded-full text-sm font-medium hover:bg-gray-800 transition-transform active:scale-95">
+              Book a detail
+            </a>
+            <Link href="/locations" className="px-8 py-3.5 rounded-full text-sm font-medium border border-gray-300 bg-white hover:bg-gray-50 transition-colors">
+              See where we go
+            </Link>
+          </div>
         </FadeIn>
       </div>
 
       {/* Services Grid */}
       <FadeIn delay={500}>
-      <div className="space-y-20">
+      <div id="services" className="space-y-20 scroll-mt-28">
         {Object.entries(grouped).map(([category, items]) => {
           // Grab the description from the first item in the group
           const mainDescription = items[0]?.description;
