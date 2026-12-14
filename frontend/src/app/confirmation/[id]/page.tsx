@@ -65,7 +65,7 @@ export default function Confirmation() {
 
         <dl className="bg-gray-50 rounded-2xl p-6 mb-8 text-left border border-gray-100 space-y-3">
           <Row label="Reference"><span className="font-mono font-bold">#{booking.id}</span></Row>
-          <Row label="Service">{booking.service_detail.name}</Row>
+          <Row label="Service">{booking.service_detail.category_display} · {booking.service_detail.name}</Row>
           <Row label="When">{formatBookingDate(booking.scheduled_at)}</Row>
           <Row label="Where">{booking.address}</Row>
           <Row label="Price">R {booking.service_detail.price}</Row>

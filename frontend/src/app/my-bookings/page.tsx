@@ -43,7 +43,7 @@ export default function MyBookings() {
   }, [load, router]);
 
   const handleCancel = async (b: Booking) => {
-    if (!window.confirm(`Cancel your ${b.service_detail.name} on ${formatBookingDate(b.scheduled_at)}?`)) return;
+    if (!window.confirm(`Cancel your ${b.service_detail.category_display} (${b.service_detail.name}) on ${formatBookingDate(b.scheduled_at)}?`)) return;
     setCancellingId(b.id);
     setNotice(null);
     setError(null);
@@ -71,10 +71,15 @@ export default function MyBookings() {
   }
 
   const list = bookings ?? [];
+  const now = Date.now();
+  const isActive = (b: Booking) => b.status === "pending" || b.status === "confirmed";
+  const isPast = (b: Booking) => new Date(b.scheduled_at).getTime() <= now;
+  // Upcoming = still active and not yet started. Anything whose time has passed moves to history,
+  // even if it hasn't been marked completed in admin yet.
   const upcoming = list
-    .filter((b) => b.status === "pending" || b.status === "confirmed")
+    .filter((b) => isActive(b) && !isPast(b))
     .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at)); // soonest first
-  const past = list.filter((b) => b.status === "completed" || b.status === "cancelled");
+  const past = list.filter((b) => !isActive(b) || isPast(b));
 
   return (
     <div className="max-w-3xl mx-auto mt-10 p-6">
@@ -101,6 +106,7 @@ export default function MyBookings() {
           {upcoming.map((b) => (
             <div key={b.id} className="card flex flex-col sm:flex-row justify-between sm:items-center gap-4">
               <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">{b.service_detail.category_display}</p>
                 <h2 className="font-heading font-bold text-lg text-black">{b.service_detail.name}</h2>
                 <p className="text-black text-sm font-medium mt-1">{formatBookingDate(b.scheduled_at)}</p>
                 <p className="text-gray-500 text-sm">{b.address}</p>
@@ -155,10 +161,15 @@ export default function MyBookings() {
           {past.map((b) => (
             <div key={b.id} className="bg-gray-50 p-6 rounded-3xl border border-gray-100 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
               <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">{b.service_detail.category_display}</p>
                 <h3 className="font-heading font-bold text-lg text-gray-600">{b.service_detail.name}</h3>
                 <p className="text-gray-500 text-sm">{formatBookingDate(b.scheduled_at)}</p>
                 <div className="mt-3 flex items-center gap-2">
-                  <Badge className={STATUS_STYLES[b.status]}>{b.status}</Badge>
+                  {isActive(b) ? (
+                    <Badge className="bg-gray-200 text-gray-700">past</Badge>
+                  ) : (
+                    <Badge className={STATUS_STYLES[b.status]}>{b.status}</Badge>
+                  )}
                 </div>
               </div>
               <div className="sm:text-right">

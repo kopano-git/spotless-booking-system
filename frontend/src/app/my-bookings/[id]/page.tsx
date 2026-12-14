@@ -87,7 +87,7 @@ export default function EditBooking() {
       <Link href="/my-bookings" className="text-sm text-gray-500 hover:text-black">&larr; My Bookings</Link>
       <div className="card mt-3">
         <h1 className="font-heading text-3xl font-bold mb-2 text-black">Reschedule</h1>
-        <p className="text-gray-500 mb-1 text-sm">{booking.service_detail.name}</p>
+        <p className="text-gray-500 mb-1 text-sm">{booking.service_detail.category_display} · {booking.service_detail.name}</p>
         <p className="text-gray-500 mb-8 text-sm">
           Currently: <span className="font-medium text-black">{formatBookingDate(booking.scheduled_at)}</span>
         </p>
