@@ -1,1 +1,20 @@
-backend/.env
+# Python virtual environments (rebuild with: python -m venv venv && pip install -r requirements.txt)
+venv/
+.venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Secrets and local settings: set these in Vercel, never commit them
+.env
+.env.*
+!.env.example
+
+# macOS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# Vercel CLI
+.vercel/
