@@ -158,7 +158,6 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework_simplejwt",
     "corsheaders",
-    "anymail",
     "bookings",
 ]
 
@@ -283,14 +282,19 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
 }
 
-EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"
-
-ANYMAIL = {
-    "RESEND_API_KEY": os.environ.get("RESEND_API_KEY"),
-}
+# Email is sent from the business Gmail account over SMTP.
+# EMAIL_HOST_PASSWORD must be a Gmail *App Password* (Google Account > Security >
+# 2-Step Verification > App passwords), not the normal Gmail password.
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = "smtp.gmail.com"
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "spotlessridescpt@gmail.com")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_TIMEOUT = 10  # seconds; don't hold up a booking if Gmail is slow
 
 # This is the "From" address your clients will see
-DEFAULT_FROM_EMAIL = "Spotless <onboarding@resend.dev>"
+DEFAULT_FROM_EMAIL = f"Spotless <{EMAIL_HOST_USER}>"
 
 # Where new, rescheduled and cancelled booking alerts are sent (see bookings/notifications.py).
 BOOKING_NOTIFICATION_EMAIL = os.environ.get("BOOKING_NOTIFICATION_EMAIL", "spotlessridescpt@gmail.com")

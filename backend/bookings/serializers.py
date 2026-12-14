@@ -2,13 +2,12 @@ import zoneinfo
 from django.conf import settings # <-- ADD THIS
 from twilio.rest import Client   # <-- ADD THIS
 from django.contrib.auth.models import User
-from django.core.mail import send_mail
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 
 from .availability import is_slot_available, within_change_cutoff
-from .notifications import notify_owner
+from .notifications import notify_customer, notify_owner
 from .models import Service, Booking
 
 
@@ -77,31 +76,17 @@ class BookingSerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         if request and request.user.is_authenticated:
             validated_data['user'] = request.user
+            # Keep the account email on the booking so it shows in admin and gets the confirmation.
+            if not validated_data.get('customer_email'):
+                validated_data['customer_email'] = request.user.email
 
         booking = super().create(validated_data)
         local_time = timezone.localtime(booking.scheduled_at)  # stored in UTC; show SAST
 
         notify_owner(booking, "new")
         
-        # 1. Send Email (only if email is provided). A mail failure must not fail the booking.
-        if booking.customer_email:
-            try:
-                send_mail(
-                    subject="Your Spotless Booking is Confirmed! ✨",
-                    message=f"Hi {booking.customer_name},\n\n"
-                            f"Your booking for {booking.service.name} has been confirmed.\n\n"
-                            f"📅 Date & Time: {local_time.strftime('%A, %d %B %Y at %H:%M')}\n"
-                            f"📍 Address: {booking.address}\n\n"
-                            f"Payment is collected upon arrival before the service begins.\n\n"
-                            f"We can't wait to make your { 'kicks' if booking.service.category == 'sneaker' else 'ride' } spotless!\n\n"
-                            f"Best regards,\n"
-                            f"The Spotless Team",
-                    from_email=None,  
-                    recipient_list=[booking.customer_email],
-                    fail_silently=False,
-                )
-            except Exception as e:
-                print(f"CUSTOMER EMAIL ERROR: {str(e)}")
+        # 1. Confirmation email to the customer's account email.
+        notify_customer(booking)
 
         # 2. Send SMS (only if phone and Twilio keys exist)
         if booking.customer_phone and settings.TWILIO_ACCOUNT_SID:

@@ -78,3 +78,53 @@ def notify_owner(booking, event: str, previous_time=None):
         )
     except Exception:
         logger.exception("Could not send %s booking notification for #%s", event, booking.pk)
+
+
+def notify_customer(booking):
+    """Send the customer their booking confirmation. Never raises."""
+    email = booking.customer_email or (booking.user.email if booking.user else "")
+    if not email:
+        return
+
+    service = booking.service
+    start = timezone.localtime(booking.scheduled_at)
+    end = start + timedelta(minutes=service.duration_minutes)
+    item = "kicks" if service.category == "sneaker" else "ride"
+    site = getattr(settings, "SITE_URL", "").rstrip("/")
+
+    lines = [
+        f"Hi {booking.customer_name},",
+        "",
+        "Your Spotless booking is confirmed. We'll come to you.",
+        "",
+        f"Booking ref:  #{booking.pk}",
+        f"Service:      {service.get_category_display()} · {service.name}",
+        f"When:         {start:%A, %d %B %Y}, {start:%H:%M} – {end:%H:%M}",
+        f"Where:        {booking.address}",
+        f"Price:        R {service.price}",
+        "",
+        "Payment is collected when we arrive, before the service starts. We accept cash, card or EFT.",
+    ]
+    if site:
+        lines += [
+            "",
+            f"Need to reschedule or cancel? You can do it up to 24 hours before at {site}/my-bookings",
+        ]
+    lines += [
+        "Questions? Reply to this email or WhatsApp us on 078 079 3185.",
+        "",
+        f"We can't wait to make your {item} spotless!",
+        "",
+        "The Spotless Team",
+    ]
+
+    try:
+        send_mail(
+            subject=f"Booking confirmed: {service.name} on {start:%a %d %b at %H:%M} ✨",
+            message="\n".join(lines),
+            from_email=None,
+            recipient_list=[email],
+            fail_silently=False,
+        )
+    except Exception:
+        logger.exception("Could not send confirmation email for booking #%s", booking.pk)
