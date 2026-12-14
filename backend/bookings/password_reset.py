@@ -23,6 +23,12 @@ class PasswordResetThrottle(AnonRateThrottle):
     rate = "5/hour"
 
 
+def _mask(email: str) -> str:
+    """t***@gmail.com: enough to recognise in logs without storing the full address."""
+    name, _, domain = email.partition("@")
+    return f"{name[:1]}***@{domain}"
+
+
 def _send_reset_email(user):
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
@@ -51,7 +57,7 @@ def _send_reset_email(user):
             recipient_list=[user.email],
             fail_silently=False,
         )
-        logger.info("Sent password reset email for user #%s", user.pk)
+        logger.info("Sent password reset email for user #%s (%s) to %s", user.pk, user.username, _mask(user.email))
     except Exception:
         logger.exception("Could not send password reset email for user #%s", user.pk)
 
@@ -64,9 +70,12 @@ def request_password_reset(request):
     if not email:
         return Response({"email": ["Please enter your email address."]}, status=status.HTTP_400_BAD_REQUEST)
 
-    for user in User.objects.filter(email__iexact=email, is_active=True):
-        if user.has_usable_password():
-            _send_reset_email(user)
+    users = [u for u in User.objects.filter(email__iexact=email, is_active=True) if u.has_usable_password()]
+    for user in users:
+        _send_reset_email(user)
+    if not users:
+        # Logged (with the address partly hidden) so "no email arrived" can be told apart from a send failure.
+        logger.warning("Password reset requested for %s but no active account has that email", _mask(email))
 
     # Same reply whether or not the email has an account, so the form can't reveal who's registered.
     return Response({"message": "If an account uses that email, we've sent a link to reset your password."})
