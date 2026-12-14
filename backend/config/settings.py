@@ -290,7 +290,12 @@ ANYMAIL = {
 }
 
 # This is the "From" address your clients will see
-DEFAULT_FROM_EMAIL = "Spotless <onboarding@resend.dev>" 
+DEFAULT_FROM_EMAIL = "Spotless <onboarding@resend.dev>"
+
+# Where new, rescheduled and cancelled booking alerts are sent (see bookings/notifications.py).
+BOOKING_NOTIFICATION_EMAIL = os.environ.get("BOOKING_NOTIFICATION_EMAIL", "spotlessridescpt@gmail.com")
+# Used for the admin link in those alerts.
+SITE_URL = os.environ.get("SITE_URL", "https://spotless-zeta.vercel.app") 
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

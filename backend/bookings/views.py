@@ -4,6 +4,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from .availability import OPENING_HOURS, available_slots, within_change_cutoff
 from .models import Service, Booking
+from .notifications import notify_owner
 from .serializers import ServiceSerializer, BookingSerializer, RegisterSerializer
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework import status
@@ -66,6 +67,12 @@ class BookingViewSet(mixins.CreateModelMixin,
             raise ValidationError("You cannot modify a booking that is already completed or cancelled.")
         return obj
 
+    def perform_update(self, serializer):
+        previous_time = serializer.instance.scheduled_at
+        booking = serializer.save()
+        if booking.scheduled_at != previous_time:
+            notify_owner(booking, "rescheduled", previous_time)
+
     @action(detail=True, methods=['post'])
     def cancel(self, request, pk=None):
         booking = self.get_object()
@@ -76,6 +83,7 @@ class BookingViewSet(mixins.CreateModelMixin,
 
         booking.status = 'cancelled'
         booking.save()
+        notify_owner(booking, "cancelled")
         return Response({"message": "Booking cancelled successfully."}, status=status.HTTP_200_OK)
 
 @api_view(['POST'])

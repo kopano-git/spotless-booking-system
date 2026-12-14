@@ -8,6 +8,7 @@ from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 
 from .availability import is_slot_available, within_change_cutoff
+from .notifications import notify_owner
 from .models import Service, Booking
 
 
@@ -79,23 +80,28 @@ class BookingSerializer(serializers.ModelSerializer):
 
         booking = super().create(validated_data)
         local_time = timezone.localtime(booking.scheduled_at)  # stored in UTC; show SAST
+
+        notify_owner(booking, "new")
         
-        # 1. Send Email (only if email is provided)
+        # 1. Send Email (only if email is provided). A mail failure must not fail the booking.
         if booking.customer_email:
-            send_mail(
-                subject="Your Spotless Booking is Confirmed! ✨",
-                message=f"Hi {booking.customer_name},\n\n"
-                        f"Your booking for {booking.service.name} has been confirmed.\n\n"
-                        f"📅 Date & Time: {local_time.strftime('%A, %d %B %Y at %H:%M')}\n"
-                        f"📍 Address: {booking.address}\n\n"
-                        f"Payment is collected upon arrival before the service begins.\n\n"
-                        f"We can't wait to make your { 'kicks' if booking.service.category == 'sneaker' else 'ride' } spotless!\n\n"
-                        f"Best regards,\n"
-                        f"The Spotless Team",
-                from_email=None,  
-                recipient_list=[booking.customer_email],
-                fail_silently=False,
-            )
+            try:
+                send_mail(
+                    subject="Your Spotless Booking is Confirmed! ✨",
+                    message=f"Hi {booking.customer_name},\n\n"
+                            f"Your booking for {booking.service.name} has been confirmed.\n\n"
+                            f"📅 Date & Time: {local_time.strftime('%A, %d %B %Y at %H:%M')}\n"
+                            f"📍 Address: {booking.address}\n\n"
+                            f"Payment is collected upon arrival before the service begins.\n\n"
+                            f"We can't wait to make your { 'kicks' if booking.service.category == 'sneaker' else 'ride' } spotless!\n\n"
+                            f"Best regards,\n"
+                            f"The Spotless Team",
+                    from_email=None,  
+                    recipient_list=[booking.customer_email],
+                    fail_silently=False,
+                )
+            except Exception as e:
+                print(f"CUSTOMER EMAIL ERROR: {str(e)}")
 
         # 2. Send SMS (only if phone and Twilio keys exist)
         if booking.customer_phone and settings.TWILIO_ACCOUNT_SID:
