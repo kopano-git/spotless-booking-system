@@ -11,6 +11,11 @@ from rest_framework import status
 from rest_framework.response import Response
 from datetime import datetime
 
+from django.conf import settings
+from django.contrib.admin.views.decorators import staff_member_required
+from django.core.mail import send_mail
+from django.http import JsonResponse
+
 @api_view(["GET"])
 def get_availability(request):
     date_str = request.query_params.get("date")
@@ -105,3 +110,35 @@ def get_user_profile(request):
         "last_phone": last_booking.customer_phone if last_booking else "",
         "last_address": last_booking.address if last_booking else ""
     })
+
+
+@staff_member_required
+def email_test(request):
+    """Staff-only: send a test email to the booking alert address and show the result.
+
+    Open /api/email-test/ while logged in to Django admin.
+    """
+    recipient = settings.BOOKING_NOTIFICATION_EMAIL
+    password = settings.EMAIL_HOST_PASSWORD
+    result = {
+        "from": settings.DEFAULT_FROM_EMAIL,
+        "to": recipient,
+        "smtp": f"{settings.EMAIL_HOST}:{settings.EMAIL_PORT}",
+        "smtp_user": settings.EMAIL_HOST_USER,
+        # Never echo the password itself; only enough to spot a missing or mis-pasted one.
+        "password_set": bool(password),
+        "password_length": len(password.replace(" ", "")),
+    }
+    try:
+        send_mail(
+            subject="Spotless test email",
+            message="If you can read this, booking emails from the website are working.",
+            from_email=None,
+            recipient_list=[recipient],
+            fail_silently=False,
+        )
+        result["sent"] = True
+    except Exception as e:
+        result["sent"] = False
+        result["error"] = f"{type(e).__name__}: {e}"
+    return JsonResponse(result, json_dumps_params={"indent": 2})

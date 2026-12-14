@@ -76,6 +76,7 @@ def notify_owner(booking, event: str, previous_time=None):
             recipient_list=[recipient],
             fail_silently=False,
         )
+        logger.info("Sent %s booking notification for #%s to %s", event, booking.pk, recipient)
     except Exception:
         logger.exception("Could not send %s booking notification for #%s", event, booking.pk)
 
@@ -84,6 +85,7 @@ def notify_customer(booking):
     """Send the customer their booking confirmation. Never raises."""
     email = booking.customer_email or (booking.user.email if booking.user else "")
     if not email:
+        logger.warning("No confirmation email for booking #%s: the customer's account has no email address", booking.pk)
         return
 
     service = booking.service
@@ -126,5 +128,6 @@ def notify_customer(booking):
             recipient_list=[email],
             fail_silently=False,
         )
+        logger.info("Sent confirmation email for booking #%s to %s", booking.pk, email)
     except Exception:
         logger.exception("Could not send confirmation email for booking #%s", booking.pk)

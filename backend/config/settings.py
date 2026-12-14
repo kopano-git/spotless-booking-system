@@ -142,7 +142,8 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-=54a*z_b8c0@5n
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # Defaults to True for local development, but Vercel will set this to False
-DEBUG = os.environ.get("DJANGO_DEBUG", "True") == "True"
+# Off unless DJANGO_DEBUG=True is set (e.g. locally). Never on in production: it exposes code and settings on errors.
+DEBUG = os.environ.get("DJANGO_DEBUG", "False") == "True"
 
 # Allow Vercel domains and localhost
 ALLOWED_HOSTS = [".vercel.app", ".vercel-infra.com", "localhost", "127.0.0.1"]
@@ -308,3 +309,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID")
 TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN")
 TWILIO_PHONE_NUMBER = os.environ.get("TWILIO_PHONE_NUMBER")
+
+# Send app logs (e.g. email sent / failed) to the console so they show in Vercel's logs.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {
+        "bookings": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
+}
