@@ -131,7 +131,7 @@ import os
 from pathlib import Path
 from datetime import timedelta
 from urllib.parse import parse_qs, unquote, urlparse
-import dj_database_url # <-- ADD THIS
+import dj_database_url 
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -300,7 +300,10 @@ DEFAULT_FROM_EMAIL = f"Spotless <{EMAIL_HOST_USER}>"
 # Where new, rescheduled and cancelled booking alerts are sent (see bookings/notifications.py).
 BOOKING_NOTIFICATION_EMAIL = os.environ.get("BOOKING_NOTIFICATION_EMAIL", "spotlessridescpt@gmail.com")
 # Used for the admin link in those alerts.
-SITE_URL = os.environ.get("SITE_URL", "https://spotless-zeta.vercel.app") 
+SITE_URL = os.environ.get("SITE_URL", "https://spotless-zeta.vercel.app")
+
+# Forgot-password links expire after 1 hour.
+PASSWORD_RESET_TIMEOUT = 60 * 60 
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

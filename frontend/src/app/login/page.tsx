@@ -46,7 +46,12 @@ export default function Login() {
               onChange={(e) => setUsername(e.target.value)} className="field" />
           </div>
           <div>
-            <label htmlFor="password" className="field-label">Password</label>
+            <div className="flex justify-between items-baseline">
+              <label htmlFor="password" className="field-label">Password</label>
+              <Link href="/forgot-password" className="text-sm text-gray-500 hover:text-black underline underline-offset-4">
+                Forgot password?
+              </Link>
+            </div>
             <input id="password" required type="password" autoComplete="current-password" value={password}
               onChange={(e) => setPassword(e.target.value)} className="field" />
           </div>
