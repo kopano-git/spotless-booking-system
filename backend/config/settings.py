@@ -266,7 +266,14 @@ CORS_ALLOW_METHODS = [
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage" # <--- Check this
+# Compressed (gzip/brotli), cache-busting static files served by WhiteNoise.
+# (Django 5.1+ ignores the old STATICFILES_STORAGE setting, so this must use STORAGES.)
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+# Don't turn a reference to a missing static file into a server error.
+WHITENOISE_MANIFEST_STRICT = False
 
 
 # REST Framework & JWT
