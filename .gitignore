@@ -18,3 +18,7 @@ __pycache__/
 
 # Vercel CLI
 .vercel/
+
+# Local databases and data dumps (may contain customer data)
+*.sqlite3
+backend/db.json
